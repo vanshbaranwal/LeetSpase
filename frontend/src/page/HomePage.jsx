@@ -192,6 +192,11 @@ const HomePage = () => {
                 </span>
               </Link>
             )}
+            {!authUser && (
+              <p className="mt-3 max-w-sm text-sm leading-6 text-[#9aa4b2]">
+                Browse problems freely. Sign in to solve and save your progress.
+              </p>
+            )}
           </div>
         </div>
 

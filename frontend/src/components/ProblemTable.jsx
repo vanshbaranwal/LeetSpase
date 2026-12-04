@@ -28,9 +28,46 @@ const ProblemsTable = ({
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isAddToPlaylistModalOpen, setIsAddToPlaylistModalOpen] = useState(false);
   const [isAuthPromptOpen, setIsAuthPromptOpen] = useState(false);
+  const [authPromptAction, setAuthPromptAction] = useState("solve");
+  const authPromptRef = useRef(null);
+  const authPromptTriggerRef = useRef(null);
   const [selectedProblemId, setSelectedProblemId] = useState(null);
   const [problemPendingDeletion, setProblemPendingDeletion] = useState(null);
   const difficultyMenuRef = useRef(null);
+
+  useEffect(() => {
+    if (isAuthPromptOpen && !authPromptRef.current?.open) {
+      authPromptRef.current?.showModal();
+    }
+  }, [isAuthPromptOpen]);
+
+  const openAuthPrompt = (action, trigger) => {
+    authPromptTriggerRef.current = trigger;
+    setAuthPromptAction(action);
+    setIsAuthPromptOpen(true);
+  };
+
+  const closeAuthPrompt = () => authPromptRef.current?.close();
+
+  const handleAuthPromptClose = () => {
+    setIsAuthPromptOpen(false);
+    authPromptTriggerRef.current?.focus();
+  };
+
+  const authPromptCopy = {
+    solve: {
+      title: "Sign in to solve this problem",
+      description: "Browse problems freely. Sign in to open the editor and save your progress.",
+    },
+    save: {
+      title: "Sign in to save this problem",
+      description: "Sign in or create an account to add this problem to a playlist.",
+    },
+    create: {
+      title: "Sign in to create a playlist",
+      description: "Sign in or create an account to organize problems in your own playlists.",
+    },
+  }[authPromptAction];
 
   // Define allowed difficulties
   const difficulties = ["EASY", "MEDIUM", "HARD"];
@@ -111,9 +148,9 @@ const ProblemsTable = ({
     await createPlaylist(data);
   };
 
-  const handleAddToPlaylist = (problemId) => {
+  const handleAddToPlaylist = (problemId, trigger) => {
     if (!authUser) {
-      setIsAuthPromptOpen(true);
+      openAuthPrompt("save", trigger);
       return;
     }
 
@@ -121,9 +158,9 @@ const ProblemsTable = ({
     setIsAddToPlaylistModalOpen(true);
   };
 
-  const handleCreatePlaylistClick = () => {
+  const handleCreatePlaylistClick = (event) => {
     if (!authUser) {
-      setIsAuthPromptOpen(true);
+      openAuthPrompt("create", event.currentTarget);
       return;
     }
 
@@ -272,7 +309,7 @@ const ProblemsTable = ({
                       ) : (
                         <button
                           type="button"
-                          onClick={() => setIsAuthPromptOpen(true)}
+                          onClick={(event) => openAuthPrompt("solve", event.currentTarget)}
                           className="group inline-flex items-center justify-center gap-2.5 font-semibold text-white no-underline transition-colors hover:text-white/65 hover:no-underline"
                         >
                           <LockKeyhole className="h-4 w-4 text-white/40" aria-hidden="true" />
@@ -339,7 +376,7 @@ const ProblemsTable = ({
                             <button
                               type="button"
                               className="btn btn-sm rounded-full border border-white/10 bg-[#13161d] text-[#FFFFFF] hover:border-white/20 hover:bg-[#13161d] hover:text-[#FFFFFF]"
-                              onClick={() => handleAddToPlaylist(problem.id)}
+                              onClick={(event) => handleAddToPlaylist(problem.id, event.currentTarget)}
                             >
                               <span>Save to Playlist</span>
                             </button>
@@ -418,45 +455,48 @@ const ProblemsTable = ({
       )}
 
       {isAuthPromptOpen && (
-        <div
-          className="fixed inset-0 z-[100] grid place-items-center bg-black/75 px-4 backdrop-blur-sm"
-          role="presentation"
-          onClick={() => setIsAuthPromptOpen(false)}
+        <dialog
+          ref={authPromptRef}
+          aria-labelledby="auth-required-title"
+          aria-describedby="auth-required-description"
+          onClose={handleAuthPromptClose}
+          className="fixed inset-0 z-[100] m-0 h-dvh max-h-none w-full max-w-none border-0 bg-transparent p-4 text-white backdrop:bg-black/75 backdrop:backdrop-blur-sm"
         >
           <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="auth-required-title"
-            className="relative w-full max-w-md rounded-2xl border border-white/10 bg-[#13161d] p-7 shadow-2xl shadow-black sm:p-8"
-            onClick={(event) => event.stopPropagation()}
+            className="grid h-full place-items-center"
+            onMouseDown={(event) => {
+              if (event.target === event.currentTarget) closeAuthPrompt();
+            }}
           >
-            <button
-              type="button"
-              onClick={() => setIsAuthPromptOpen(false)}
-              aria-label="Close login prompt"
-              className="absolute right-4 top-4 grid h-9 w-9 place-items-center rounded-lg border border-red-500/35 bg-red-500/10 text-red-400 transition-colors hover:bg-red-500/20 hover:text-red-300"
-            >
-              <X className="h-5 w-5" />
-            </button>
+            <div className="relative w-full max-w-md rounded-2xl border border-white/10 bg-[#13161d] p-7 shadow-2xl shadow-black sm:p-8">
+              <button
+                type="button"
+                onClick={closeAuthPrompt}
+                aria-label="Close sign-in prompt"
+                className="absolute right-4 top-4 grid h-9 w-9 place-items-center rounded-lg border border-red-500/35 bg-red-500/10 text-red-400 transition-colors hover:bg-red-500/20 hover:text-red-300"
+              >
+                <X className="h-5 w-5" />
+              </button>
 
-            <p className="text-xs font-semibold uppercase tracking-[0.24em] text-white/35">Authentication required</p>
-            <h3 id="auth-required-title" className="mt-4 pr-10 text-2xl font-semibold tracking-[-0.03em] text-white">
-              Ready to solve this problem?
-            </h3>
-            <p className="mt-3 text-sm leading-6 text-white/50">
-              Log in to continue with your account, or sign up to start solving and track your progress.
-            </p>
+              <p className="text-xs font-semibold uppercase tracking-[0.24em] text-white/35">Account required</p>
+              <h3 id="auth-required-title" className="mt-4 pr-10 text-2xl font-semibold tracking-[-0.03em] text-white">
+                {authPromptCopy.title}
+              </h3>
+              <p id="auth-required-description" className="mt-3 text-sm leading-6 text-white/50">
+                {authPromptCopy.description}
+              </p>
 
-            <div className="mt-7 grid gap-3 sm:grid-cols-2">
-              <Link to="/login" className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#3b82f6] px-4 py-3 text-sm font-semibold text-black transition-colors hover:bg-[#93c5fd]">
-                <LogIn className="h-4 w-4" /> Log in
-              </Link>
-              <Link to="/signup" className="inline-flex items-center justify-center gap-2 rounded-lg border border-white/15 px-4 py-3 text-sm font-semibold text-white transition-colors hover:border-white/30 hover:bg-white/[0.05]">
-                <UserPlus className="h-4 w-4" /> Sign up
-              </Link>
+              <div className="mt-7 grid gap-3 sm:grid-cols-2">
+                <Link to="/login" className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#3b82f6] px-4 py-3 text-sm font-semibold text-black transition-colors hover:bg-[#93c5fd]">
+                  <LogIn className="h-4 w-4" /> Log in
+                </Link>
+                <Link to="/signup" className="inline-flex items-center justify-center gap-2 rounded-lg border border-white/15 px-4 py-3 text-sm font-semibold text-white transition-colors hover:border-white/30 hover:bg-white/[0.05]">
+                  <UserPlus className="h-4 w-4" /> Sign up
+                </Link>
+              </div>
             </div>
           </div>
-        </div>
+        </dialog>
       )}
 
       {authUser && (
