@@ -21,7 +21,7 @@ const limitSpaseRequests = (userId, action, max) => {
 
 export const ticketOptions = { audience: "leetspase-spase", algorithms: ["HS256"] };
 
-export function spaseRoutes(onTakeover) {
+export function spaseRoutes(onTakeover, onCreated = () => {}) {
     const router = express.Router();
     router.use(authMiddleware);
 
@@ -41,6 +41,7 @@ export function spaseRoutes(onTakeover) {
     router.post("/", handle(async (req, res) => {
         limitSpaseRequests(req.user.id, "create", 6);
         const spase = await createSpase(req.user.id, req.body?.guestMode);
+        await onCreated(spase.id);
         res.status(201).json(spase);
     }));
 

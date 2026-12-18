@@ -81,7 +81,7 @@ try {
     app.use(express.json(), cookieParser());
     http = createServer(app);
     coding = attachCodingSpases(http);
-    app.use("/api/v1/spases", spaseRoutes(coding.finishPreviousSession));
+    app.use("/api/v1/spases", spaseRoutes(coding.finishPreviousSession, coding.scheduleExpiry));
     app.use("/api/v1/admin", adminRoutes);
     const { authMiddleware } = await import("../src/middleware/auth.middleware.js");
     app.delete("/account", authMiddleware, deleteAccount);

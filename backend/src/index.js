@@ -20,7 +20,7 @@ dotenv.config();
 const app = express();
 const server = createServer(app);
 let isReady = false;
-const { finishPreviousSession, startExpiry } = attachCodingSpases(server, { isReady: () => isReady });
+const { finishPreviousSession, startExpiry, scheduleExpiry } = attachCodingSpases(server, { isReady: () => isReady });
 
 app.use(
     cors({
@@ -60,7 +60,7 @@ app.use("/api/v1/playlist", playlistRoutes);
 app.use("/api/v1/admin", adminRoutes);
 app.use("/api/v1/profile", profileRoutes);
 
-app.use("/api/v1/spases", spaseRoutes(finishPreviousSession));
+app.use("/api/v1/spases", spaseRoutes(finishPreviousSession, scheduleExpiry));
 
 async function startServer(){
     try {

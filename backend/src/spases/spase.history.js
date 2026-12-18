@@ -39,11 +39,18 @@ export const touchVisit = (tx, spaseId, identity) => tx.codingSpaseVisit.updateM
     data: { lastSeenAt: new Date(), disconnectedAt: null },
 });
 
-export const disconnectVisit = (tx, spaseId, identity) => tx.codingSpaseVisit.updateMany({
-    where: { spaseId, sessionId: identity.sessionId,
-        participant: { participantKey: identity.userId }, leftAt: null },
-    data: { disconnectedAt: new Date() },
-});
+export const disconnectVisit = async (tx, spaseId, identity) => {
+    const now = new Date();
+    await tx.codingSpaseVisit.updateMany({
+        where: { spaseId, sessionId: identity.sessionId,
+            participant: { participantKey: identity.userId }, leftAt: null },
+        data: { lastSeenAt: now, disconnectedAt: now },
+    });
+    await tx.codingSpaseMember.updateMany({
+        where: { spaseId, userId: identity.userId, sessionId: identity.sessionId, removedAt: null },
+        data: { reservedUntil: new Date(now.getTime() + presenceLeaseMs) },
+    });
+};
 
 export async function expireVisits(tx, spaseId, now = new Date()) {
     const stale = await tx.codingSpaseVisit.findMany({

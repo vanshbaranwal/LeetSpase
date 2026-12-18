@@ -148,6 +148,7 @@ export function attachCodingSpases(server, { isReady = () => true } = {}) {
             { acknowledgeBeforeBroadcast: true });
 
         register("spase:end", "host", (tx, spase) => endSpase(tx, spase, "HOST_ENDED", userId), () => {
+            expiry.cancel(spaseId);
             io.to(spaseChannel).emit("spase:ended", { code: "SPASE_UNAVAILABLE", message: "The host ended the spase." });
             io.in(spaseChannel).disconnectSockets();
         }, { acknowledgeBeforeBroadcast: true });
@@ -188,7 +189,10 @@ export function attachCodingSpases(server, { isReady = () => true } = {}) {
                 if (connected.has(key)) return;
                 await disconnectVisit(tx, spaseId, identity);
                 await expiry.updatePresence(tx, spase);
-            }).then(() => publishMembersSafely(spaseId)).catch((error) => {
+            }).then(() => {
+                void expiry.scheduleSafely(spaseId);
+                publishMembersSafely(spaseId);
+            }).catch((error) => {
                 if (error.code !== "SPASE_UNAVAILABLE") console.error("Could not record disconnect", error);
             });
         });
@@ -207,6 +211,7 @@ export function attachCodingSpases(server, { isReady = () => true } = {}) {
             await expiry.updatePresence(tx, spase);
         }).then(() => {
             if (socket.connected && connected.get(key) === socket) {
+                void expiry.scheduleSafely(spaseId);
                 socket.emit("spase:ready");
                 publishMembersSafely(spaseId);
             }
@@ -219,5 +224,5 @@ export function attachCodingSpases(server, { isReady = () => true } = {}) {
     let stopExpiry;
     io.engine.on("close", () => stopExpiry?.());
     const startExpiry = async () => { stopExpiry = await expiry.start(); };
-    return { io, finishPreviousSession, startExpiry };
+    return { io, finishPreviousSession, startExpiry, scheduleExpiry: expiry.scheduleSafely };
 }
